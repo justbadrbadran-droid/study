@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,16 +8,21 @@
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700&family=Tajawal:wght@300;400;500;700&display=swap"
+        rel="stylesheet">
     <!-- Icons -->
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
     <!-- CSS -->
     <link rel="stylesheet" href="style.css">
     <!-- PeerJS -->
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <!-- ML5.js for Face Filters -->
+    <script src="https://unpkg.com/ml5@latest/dist/ml5.min.js"></script>
 </head>
+
 <body>
-    
+
     <div class="app-container">
         <!-- Header / Status -->
         <header class="app-header">
@@ -34,45 +40,54 @@
 
         <!-- Video Grid -->
         <main class="video-grid" id="videoGrid">
-            <!-- Videos will be injected here via JS -->
-            <!-- Template for reference:
-            <div class="video-card">
-                <video autoplay playsinline></video>
-                <div class="name-tag">You</div>
-                <div class="overlay-controls">
-                    <button class="icon-btn sm mute-remote-btn" title="كتم الصوت محلياً">
-                        <span class="material-icons-round">volume_up</span>
-                    </button>
-                </div>
-            </div> 
-            -->
+            <!-- Local Video Container -->
+            <div class="video-card" id="localVideoContainer">
+                <video id="localVideo" autoplay playsinline muted></video>
+                <!-- Canvas for Filter Processing (Hidden or Overlaid) -->
+                <canvas id="filterCanvas"></canvas>
+                <div class="name-tag">أنت</div>
+            </div>
+            <!-- Remote videos injected here -->
         </main>
 
         <!-- Bottom Control Bar -->
         <footer class="control-bar">
-            <button class="control-btn" id="toggleCamBtn" title="الكاميرا">
-                <span class="material-icons-round">videocam</span>
-            </button>
-            <button class="control-btn" id="toggleMicBtn" title="المايكروفون">
-                <span class="material-icons-round">mic</span>
-            </button>
-            
-            <div class="divider"></div>
-
-            <button class="control-btn warning" id="bellBtn" title="دق الجرس">
-                <span class="material-icons-round">notifications_active</span>
-            </button>
+            <div class="control-group">
+                <button class="control-btn" id="toggleCamBtn" title="الكاميرا">
+                    <span class="material-icons-round">videocam</span>
+                </button>
+                <button class="control-btn" id="toggleMicBtn" title="المايكروفون">
+                    <span class="material-icons-round">mic</span>
+                </button>
+            </div>
 
             <div class="divider"></div>
 
-            <button class="control-btn secondary" id="settingsBtn" title="الإعدادات">
-                <span class="material-icons-round">settings</span>
-            </button>
+            <div class="control-group">
+                <button class="control-btn warning" id="bellBtn" title="دق الجرس">
+                    <span class="material-icons-round">notifications_active</span>
+                </button>
+                <button class="control-btn secondary" id="filterBtn" title="فلتر يوم جميل">
+                    <span class="material-icons-round">face</span>
+                </button>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="control-group">
+                <button class="control-btn secondary" id="settingsBtn" title="الإعدادات">
+                    <span class="material-icons-round">settings</span>
+                </button>
+                <button class="control-btn danger" id="leaveBtn" title="مغادرة">
+                    <span class="material-icons-round">call_end</span>
+                </button>
+            </div>
         </footer>
     </div>
 
     <!-- Settings Modal -->
     <div class="modal-overlay hidden" id="settingsModal">
+        <!-- ... existing modal content ... -->
         <div class="modal">
             <div class="modal-header">
                 <h2>الإعدادات</h2>
@@ -81,8 +96,7 @@
                 </button>
             </div>
             <div class="modal-body">
-                
-                <!-- Video Quality -->
+
                 <div class="setting-group">
                     <label>جودة الفيديو</label>
                     <div class="quality-selector">
@@ -94,24 +108,20 @@
                     </div>
                 </div>
 
-                <!-- Camera Source -->
                 <div class="setting-group">
                     <label>الكاميرا</label>
-                    <select id="cameraSelect" class="custom-select">
-                        <!-- Options injected by JS -->
-                    </select>
+                    <select id="cameraSelect" class="custom-select"></select>
                 </div>
 
             </div>
         </div>
     </div>
 
-    <!-- Notification Toast -->
     <div id="toast" class="toast hidden">تم نسخ الرابط!</div>
-
-    <!-- Audio for Bell -->
-    <audio id="bellSound" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" preload="auto"></audio>
+    <audio id="bellSound" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3"
+        preload="auto"></audio>
 
     <script src="script.js"></script>
 </body>
+
 </html>
