@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Study Call</title>
+  <style>
+    body { font-family: Arial, sans-serif; background:#111; color:#fff; text-align:center }
+    video { width: 45%; margin:5px; background:#000 }
+    button, select { margin:5px; padding:6px }
+    .remote { border:1px solid #444; padding:5px; margin:5px }
+  </style>
+</head>
+<body>
+
+<h2>📚 Study Call (3 persons)</h2>
+
+<div>
+  <video id="localVideo" autoplay muted playsinline></video>
+</div>
+
+<div>
+  <button onclick="toggleMic()">🎙 Mic</button>
+  <button onclick="toggleCam()">📷 Camera</button>
+  <select id="quality" onchange="changeQuality()">
+    <option value="144">144p</option>
+    <option value="240">240p</option>
+    <option value="360">360p</option>
+    <option value="480" selected>480p</option>
+    <option value="720">720p</option>
+  </select>
+</div>
+
+<h3>Friends</h3>
+<div id="remotes"></div>
+
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+<script>
+let localStream;
+let peers = {};
+
+const peer = new Peer(undefined, { host:'peerjs.com', secure:true, port:443 });
+
+peer.on('open', id => {
+  alert('Your ID: ' + id + '\nShare it with friends');
+});
+
+async function start() {
+  localStream = await navigator.mediaDevices.getUserMedia({ video:true, audio:true });
+  document.getElementById('localVideo').srcObject = localStream;
+}
+start();
+
+peer.on('call', call => {
+  call.answer(localStream);
+  call.on('stream', stream => addRemote(call.peer, stream));
+});
+
+function callFriend(id) {
+  const call = peer.call(id, localStream);
+  call.on('stream', stream => addRemote(id, stream));
+}
+
+function addRemote(id, stream) {
+  if (peers[id]) return;
+  const div = document.createElement('div');
+  div.className = 'remote';
+  div.innerHTML = `<p>${id}</p>
+    <video autoplay playsinline></video><br>
+    <button onclick="muteUser('${id}')">🔇 Mute this user</button>`;
+  div.querySelector('video').srcObject = stream;
+  document.getElementById('remotes').appendChild(div);
+  peers[id] = div;
+}
+
+function muteUser(id) {
+  const video = peers[id].querySelector('video');
+  video.muted = !video.muted;
+}
+
+function toggleMic() {
+  localStream.getAudioTracks()[0].enabled ^= true;
+}
+
+function toggleCam() {
+  localStream.getVideoTracks()[0].enabled ^= true;
+}
+
+function changeQuality() {
+  const q = document.getElementById('quality').value;
+  const constraints = {
+    width: { ideal: q == 720 ? 1280 : q == 480 ? 854 : q == 360 ? 640 : q == 240 ? 426 : 256 },
+    height:{ ideal: q == 720 ? 720  : q == 480 ? 480 : q == 360 ? 360 : q == 240 ? 240 : 144 }
+  };
+  localStream.getVideoTracks()[0].applyConstraints(constraints);
+}
+</script>
+
+<hr>
+<h4>How to use</h4>
+<p>1. Upload this file to GitHub Pages<br>
+2. Share your Peer ID<br>
+3. Open console and call: <code>callFriend('FRIEND_ID')</code></p>
+
+</body>
+</html>
