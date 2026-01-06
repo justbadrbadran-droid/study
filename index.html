@@ -1,106 +1,117 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <title>Study Call</title>
-  <style>
-    body { font-family: Arial, sans-serif; background:#111; color:#fff; text-align:center }
-    video { width: 45%; margin:5px; background:#000 }
-    button, select { margin:5px; padding:6px }
-    .remote { border:1px solid #444; padding:5px; margin:5px }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مجموعة الدراسة</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+    <!-- CSS -->
+    <link rel="stylesheet" href="style.css">
+    <!-- PeerJS -->
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
 </head>
 <body>
+    
+    <div class="app-container">
+        <!-- Header / Status -->
+        <header class="app-header">
+            <div class="logo">
+                <span class="material-icons-round">school</span>
+                <h1>StudyRoom</h1>
+            </div>
+            <div class="room-info" id="roomInfo">
+                <span id="roomIdDisplay">...</span>
+                <button class="icon-btn xs" id="copyLinkBtn" title="نسخ الرابط">
+                    <span class="material-icons-round">content_copy</span>
+                </button>
+            </div>
+        </header>
 
-<h2>📚 Study Call (3 persons)</h2>
+        <!-- Video Grid -->
+        <main class="video-grid" id="videoGrid">
+            <!-- Videos will be injected here via JS -->
+            <!-- Template for reference:
+            <div class="video-card">
+                <video autoplay playsinline></video>
+                <div class="name-tag">You</div>
+                <div class="overlay-controls">
+                    <button class="icon-btn sm mute-remote-btn" title="كتم الصوت محلياً">
+                        <span class="material-icons-round">volume_up</span>
+                    </button>
+                </div>
+            </div> 
+            -->
+        </main>
 
-<div>
-  <video id="localVideo" autoplay muted playsinline></video>
-</div>
+        <!-- Bottom Control Bar -->
+        <footer class="control-bar">
+            <button class="control-btn" id="toggleCamBtn" title="الكاميرا">
+                <span class="material-icons-round">videocam</span>
+            </button>
+            <button class="control-btn" id="toggleMicBtn" title="المايكروفون">
+                <span class="material-icons-round">mic</span>
+            </button>
+            
+            <div class="divider"></div>
 
-<div>
-  <button onclick="toggleMic()">🎙 Mic</button>
-  <button onclick="toggleCam()">📷 Camera</button>
-  <select id="quality" onchange="changeQuality()">
-    <option value="144">144p</option>
-    <option value="240">240p</option>
-    <option value="360">360p</option>
-    <option value="480" selected>480p</option>
-    <option value="720">720p</option>
-  </select>
-</div>
+            <button class="control-btn warning" id="bellBtn" title="دق الجرس">
+                <span class="material-icons-round">notifications_active</span>
+            </button>
 
-<h3>Friends</h3>
-<div id="remotes"></div>
+            <div class="divider"></div>
 
-<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
-<script>
-let localStream;
-let peers = {};
+            <button class="control-btn secondary" id="settingsBtn" title="الإعدادات">
+                <span class="material-icons-round">settings</span>
+            </button>
+        </footer>
+    </div>
 
-const peer = new Peer(undefined, { host:'peerjs.com', secure:true, port:443 });
+    <!-- Settings Modal -->
+    <div class="modal-overlay hidden" id="settingsModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>الإعدادات</h2>
+                <button class="icon-btn sm" id="closeSettingsBtn">
+                    <span class="material-icons-round">close</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                
+                <!-- Video Quality -->
+                <div class="setting-group">
+                    <label>جودة الفيديو</label>
+                    <div class="quality-selector">
+                        <button class="quality-btn" data-quality="144">144p</button>
+                        <button class="quality-btn" data-quality="240">240p</button>
+                        <button class="quality-btn" data-quality="360">360p</button>
+                        <button class="quality-btn active" data-quality="480">480p</button>
+                        <button class="quality-btn" data-quality="720">720p</button>
+                    </div>
+                </div>
 
-peer.on('open', id => {
-  alert('Your ID: ' + id + '\nShare it with friends');
-});
+                <!-- Camera Source -->
+                <div class="setting-group">
+                    <label>الكاميرا</label>
+                    <select id="cameraSelect" class="custom-select">
+                        <!-- Options injected by JS -->
+                    </select>
+                </div>
 
-async function start() {
-  localStream = await navigator.mediaDevices.getUserMedia({ video:true, audio:true });
-  document.getElementById('localVideo').srcObject = localStream;
-}
-start();
+            </div>
+        </div>
+    </div>
 
-peer.on('call', call => {
-  call.answer(localStream);
-  call.on('stream', stream => addRemote(call.peer, stream));
-});
+    <!-- Notification Toast -->
+    <div id="toast" class="toast hidden">تم نسخ الرابط!</div>
 
-function callFriend(id) {
-  const call = peer.call(id, localStream);
-  call.on('stream', stream => addRemote(id, stream));
-}
+    <!-- Audio for Bell -->
+    <audio id="bellSound" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" preload="auto"></audio>
 
-function addRemote(id, stream) {
-  if (peers[id]) return;
-  const div = document.createElement('div');
-  div.className = 'remote';
-  div.innerHTML = `<p>${id}</p>
-    <video autoplay playsinline></video><br>
-    <button onclick="muteUser('${id}')">🔇 Mute this user</button>`;
-  div.querySelector('video').srcObject = stream;
-  document.getElementById('remotes').appendChild(div);
-  peers[id] = div;
-}
-
-function muteUser(id) {
-  const video = peers[id].querySelector('video');
-  video.muted = !video.muted;
-}
-
-function toggleMic() {
-  localStream.getAudioTracks()[0].enabled ^= true;
-}
-
-function toggleCam() {
-  localStream.getVideoTracks()[0].enabled ^= true;
-}
-
-function changeQuality() {
-  const q = document.getElementById('quality').value;
-  const constraints = {
-    width: { ideal: q == 720 ? 1280 : q == 480 ? 854 : q == 360 ? 640 : q == 240 ? 426 : 256 },
-    height:{ ideal: q == 720 ? 720  : q == 480 ? 480 : q == 360 ? 360 : q == 240 ? 240 : 144 }
-  };
-  localStream.getVideoTracks()[0].applyConstraints(constraints);
-}
-</script>
-
-<hr>
-<h4>How to use</h4>
-<p>1. Upload this file to GitHub Pages<br>
-2. Share your Peer ID<br>
-3. Open console and call: <code>callFriend('FRIEND_ID')</code></p>
-
+    <script src="script.js"></script>
 </body>
 </html>
-
